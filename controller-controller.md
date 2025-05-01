@@ -2,6 +2,9 @@
 
 The `src/astra_controller/astra_controller` directory contains the core logic for controlling the Astra robot. It includes Python modules that define ROS nodes and controllers for various robot components such as the arms, head, lift, and base. The primary module, `astra_controller.py`, acts as a high-level interface, aggregating sensor data and publishing commands to the individual component controllers. Other modules within this directory implement specific controllers and nodes that interface with hardware or simulation.
 
+[[controller-experiments]]
+[[arm-controller]]
+
 ## Module Descriptions
 
 * `astra_controller.py`: The central controller that initializes ROS, manages robot state (joint positions, camera images, odometry), and publishes commands to control the robot's various components. It subscribes to sensor data and command topics, and publishes joint commands, end-effector poses, and velocity commands.
