@@ -1,5 +1,5 @@
 # code detail
-[[leader_arm_controller]]
+[[leader_arm_controller]]. 
 [[teleop_leader_arm]]
 
 ## Description
