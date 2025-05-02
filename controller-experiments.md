@@ -1,3 +1,7 @@
+# code detail
+[[leader_arm_controller]]
+[[teleop_leader_arm]]
+
 ## Description
 ---
 The `src/astra_controller/astra_controller/experiments` # directory contains experimental ROS 2 nodes and related code for teleoperating the Astra robot. These nodes are not part of the core controller functionality but provide ways to test and explore different teleoperation methods. The directory includes implementations for controlling the robot using a SpaceMouse and a leader arm.  
