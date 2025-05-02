@@ -53,6 +53,10 @@
 - [[controller|controller]]
     - [[controller|controller-controller]]
     - [[config|controller-config]]
+- [[lerobot]]
+    - [[policy]]
+        - [[act]]
+        - [[diffusion]]
 ## Step by Step guide for Beginner
 
 - [[ReinforceLearning|ReinforceLearning]]
