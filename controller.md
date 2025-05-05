@@ -10,7 +10,12 @@
 - [Head Controller](head_controller.md) - Pan/tilt head control
 - [Base Controller](base_controller.md) - Mobile base navigation
 - [Lift Controller](lift_controller.md) - Vertical lift mechanism
-
+### Core node
+- [Arm node](arm_node.md)
+- [base_node](base_node.md)
+- [head_node](head_node.md)
+- [lift_node](lift_node.md)
+ ... 
 ### Motion Planning & Control
 - [IK Node](ik_node.md) - Inverse kinematics computation
 - [MoveIt Relay Node](moveit_relay_node.md) - Motion planning interface
