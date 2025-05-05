@@ -62,6 +62,10 @@
 - [[ReinforceLearning|ReinforceLearning]]
 - [[Algorithm|Algorithm]]
 
+## Assignments
+- [[Robopilot01|WEEK1]]
+- [[Robopilot02|WEEK2]]
+
 ## personal
 
 -[[dong]]
