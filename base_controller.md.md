@@ -2,52 +2,117 @@
 ## flow diagram
 ```mermaid
 graph TD
-    A[Start] --> B{Initialize ROS 2};
-    B --> C[Create base_node];
-    C --> D[Get Logger];
-    D --> E[Declare Parameter device];
-    E --> F[Get Parameter Value];
-    F --> G[Instantiate BaseController];
-    G --> H[Initialize Pose Variables];
-    H --> I[Create Odometry Publisher];
-    H --> J[Create TF Broadcaster];
-    J --> K[Assign State Callback to BaseController];
-    K --> L[Create cmd_vel Subscriber];
-    L --> M[Create Debug Publishers];
-    M --> N[Assign Debug Callback to BaseController];
-    N --> O[rclpy.spin node];
+    A[Instantiate BaseController] --> B[__init__ Method];
+    B --> C[Log Device Name];
+    C --> D[Initialize Callbacks and State Variables];
+    D --> E[Create Thread Locks];
+    E --> F[Initialize Position Dictionaries];
+    F --> G[Create Quit Event];
+    G --> H[Create Left Motor Thread];
+    G --> I[Create Right Motor Thread];
+    H --> J[Start Left Motor Thread];
+    I --> K[Start Right Motor Thread];
+    J --> L[Left odrive_can_thread Runs];
+    K --> M[Right odrive_can_thread Runs];
+    L --> N[Initialize Left ODrive CAN];
+    M --> O[Initialize Right ODrive CAN];
+    N --> P[Start Left CAN Communication];
+    O --> Q[Start Right CAN Communication];
+    P --> R[Clear Left ODrive Errors];
+    Q --> S[Clear Right ODrive Errors];
+    R --> T[Reset Left Encoder];
+    S --> U[Reset Right Encoder];
+    T --> V[Set Left Control Mode and Gains];
+    U --> W[Set Right Control Mode and Gains];
+    V --> X[Enter Left Closed-Loop Control];
+    W --> Y[Enter Right Closed-Loop Control];
+    X --> Z{Left Motor in Closed-Loop?};
+    Y --> AA{Right Motor in Closed-Loop?};
+    Z -- No --> AB[Sleep 0.1s Left];
+    AB --> Z;
+    AA -- No --> AC[Sleep 0.1s Right];
+    AC --> AA;
+    Z -- Yes --> AD[Assign feedback_cb to Left ODrive];
+    AA -- Yes --> AE[Assign feedback_cb to Right ODrive];
+    AD --> AF[Left Control Loop Runs];
+    AE --> AG[Right Control Loop Runs];
 
-    O --> P[State Callback Triggered by BaseController];
-    P --> Q[Calculate Position Increments];
-    Q --> R[Update Pose variables];
-    R --> S[Convert Yaw to Quaternion];
-    S --> T[Create and Populate Odometry Msg];
-    T --> U[Publish Odometry Msg];
-    U --> V[Create and Populate TF Transform Msg];
-    V --> W[Broadcast TF Transform];
-    W --> O;
+    AF --> AH{Quit Event Set Left?};
+    AH -- No --> AI[Acquire Write Lock Left];
+    AI --> AJ[Set Left ODrive Input Position];
+    AJ --> AK[Check Left ODrive Errors];
+    AK --> AL[Sleep 0.1s Left Control];
+    AL --> AF;
+    AI --> AN[Release Write Lock Left];
+    AN --> AK;
+    AH -- Yes --> AO[Raise Quit Exception Left];
+    AO --> AP[Left ODrive Stop];
 
-    O --> X[cmd_vel Callback Triggered];
-    X --> Y[Get Linear and Angular Velocity];
-    Y --> Z[Call base_controller.set_vel];
-    Z --> O;
-
-    O --> AA[Debug Callback Triggered by BaseController];
-    AA --> AB{Debug Topic Name Valid?};
-    AB -- Yes --> AC[Create Float32 Msg];
-    AC --> AD[Set Msg Data];
-    AD --> AE[Publish Debug Msg];
-    AE --> O;
-    AB -- No --> O;
+    AG --> AQ{Quit Event Set Right?};
+    AQ -- No --> AR[Acquire Write Lock Right];
+    AR --> AS[Set Right ODrive Input Position];
+    AS --> AT[Check Right ODrive Errors];
+    AT --> AU[Sleep 0.1s Right Control];
+    AU --> AG;
+    AR --> AV[Release Write Lock Right];
+    AV --> AT;
+    AQ -- Yes --> AW[Raise Quit Exception Right];
+    AW --> AX[Right ODrive Stop];
 
 
-    O --> AF[Keyboard Interrupt];
-    AF --> AG[Call base_controller.stop];
-    AG --> AH[Raise KeyboardInterrupt];
+    J --> BA[Wait for First Feedback];
+    K --> BA;
+    BA --> BB[Controller Ready];
 
-    O --> AI[Node Shutdown];
-    AI --> AJ[ROS 2 Shutdown];
-    AJ --> AK[End];
+    BB --> BC[feedback_cb Triggered by ODrive CAN];
+    BC --> BD{Message is Encoder Estimates?};
+    BD -- Yes --> BE[Extract Pos and Vel];
+    BE --> BF[Log Debug Info];
+    BF --> BG[Update curpos];
+    BG --> BH{Debug Callback Registered?};
+    BH -- Yes --> BI[Call Debug Callback curpos];
+    BI --> BJ[Record Current Time];
+    BH -- No --> BJ;
+    BD -- No --> BJ;
+
+    BJ --> BK[Acquire State Lock];
+    BK --> BL{First Update?};
+    BL -- Yes --> BM[Initialize Last Velocities and Time];
+    BM --> BN[Release State Lock];
+    BN --> BP{State Callback Registered?};
+    BP -- Yes --> BQ[Call State Callback with Velocities and dt];
+    BQ --> BB;
+    BP -- No --> BB;
+
+    BL -- No --> BR[Calculate dt];
+    BR --> BS[Adjust Wheel Vel by Install Dir];
+    BS --> BT[Update Last Wheel Velocities];
+    BT --> BU[Convert Wheel Vel to Robot Vel];
+    BU --> BN;
+
+    BB --> BV[Call set_vel method];
+    BV --> BW[Convert Robot Vel to Wheel Vel];
+    BW --> BX[Acquire Write Lock set_vel];
+    BX --> BY[Update setpos with Velocity*dt];
+    BY --> BZ[Clamp setpos];
+    BZ --> CA[Log Clamping];
+    CA --> CB{Debug Callback Registered set_vel?};
+    CB -- Yes --> CC[Call Debug Callback setpos];
+    CC --> CD[Release Write Lock set_vel];
+    CD --> BB;
+    CB -- No --> CD;
+    BZ --> CB;
+
+    BB --> CE[Call stop method];
+    CE --> CF[Set Quit Event];
+    CF --> CG[Allow Threads to Stop];
+    CG --> CH[Controller Stopped];
+
+    CI[Object Garbage Collected] --> CJ[__del__ Method];
+    CJ --> CE;
+
+    L --> AP;
+    M --> AX;
 ```
 
 
