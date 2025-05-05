@@ -1,5 +1,40 @@
 # Teleoperation Node (teleop_node.py)
+## flow chart
+```mermaid
+graph TD
+    A[Start] --> B{Initialize ROS 2};
+    B --> C[Create teleop_node];
+    C --> D[Create cam_pose Publisher];
+    C --> E[Create goal_pose Publisher];
+    E --> F[Define pub_T Helper Function];
+    F --> G[Initialize Tcamgoal_last to None];
+    G --> H[Define cb Callback Function];
+    H --> I[Get Camera Processing Object];
+    I --> J[while True Loop Starts];
+    J --> K[Process Camera Data get tag2cam];
+    K --> L[pprint tag2cam_left];
+    K --> M[pprint tag2cam_right];
+    M --> N[Call cb with tag2cam_right];
 
+    N --> O[cb Function Executes];
+    O --> P[Define Tscam base_link to camera];
+    P --> Q[Call pub_T with pub_cam and Tscam];
+    Q --> R{Tcamgoal_last is None?};
+    R -- Yes --> S[Initialize Tcamgoal_last with Tcamgoal];
+    S --> T[Set Low Pass Coefficient];
+    T --> U[Apply Slerp Smoothing to Tcamgoal];
+    U --> V[Update Tcamgoal_last with Smoothed Tcamgoal];
+    V --> W[Compute Tsgoal = Tscam @ Smoothed Tcamgoal];
+    W --> X[Call pub_T with pub and Tsgoal];
+    X --> J;
+    R -- No --> T;
+
+    J --> Y[rclpy.spin node];
+    Y --> Z[Unreachable Code];
+
+    Q --> Y;
+    X --> Y;
+```
 ## Class Structure
 ```mermaid
 classDiagram
