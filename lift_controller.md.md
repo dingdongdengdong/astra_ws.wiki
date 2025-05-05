@@ -1,5 +1,72 @@
 # Lift Controller (lift_controller.py)
 
+## flowchart
+```mermaid
+graph TD
+    A[Instantiate LiftController] --> B[__init__ Method];
+    B --> C[Log Device Name];
+    C --> D[Initialize Callbacks and State Variables];
+    D --> E[Open Serial Port];
+    E --> F[Create Thread Locks];
+    F --> G[Create Quit Event];
+    G --> H[Create Receive Thread];
+    H --> I[Start Receive Thread];
+    I --> J[Receive Thread Runs];
+    J --> K[Continuously Read Serial Data];
+    K --> L{Is Header Byte?};
+    L -- No --> M[Echo Data to Stdout];
+    M --> K;
+    L -- Yes --> N[Read Remaining Packet Bytes];
+    N --> O{Packet Length Correct?};
+    O -- No --> K;
+    O -- Yes --> P{Packet Type?};
+    P --> |COMM_TYPE_PONG| Q{Pong Callback Registered?};
+    Q -- Yes --> R[Call Pong Callback];
+    R --> K;
+    Q -- No --> K;
+    P --> |COMM_TYPE_FEEDBACK| S[Unpack Raw Position];
+    S --> T[Convert Raw to SI Units Meters];
+    T --> U[Record Current Time];
+    U --> V[Acquire State Lock];
+    V --> W{First Update?};
+    W -- Yes --> X[Initialize Last State and Time];
+    X --> Y[Release State Lock];
+    Y --> Z{State Callback Registered?};
+    Z -- Yes --> AA[Call State Callback with State];
+    AA --> K;
+    Z -- No --> K;
+    W -- No --> AB[Calculate Velocity and Effort];
+    AB --> AC[Update Last State and Time];
+    AC --> Y;
+
+    I --> BA[Wait for First Feedback];
+    BA --> BB[Controller Ready];
+
+    BB --> BC[Call set_pos method];
+    BC --> BD[Calculate Max Position Meters];
+    BD --> BE{Position within Limits?};
+    BE -- No --> BF[Log Limit Error];
+    BF --> BG{Error Callback Registered?};
+    BG -- Yes --> BH[Call Error Callback];
+    BH --> BI[Controller Ready];
+    BG -- No --> BI;
+    BE -- Yes --> BJ[Convert Position to Raw Units];
+    BJ --> BK[Construct Control Packet];
+    BK --> BL[Call write method];
+    BL --> BI;
+
+    BI --> BM[Call stop method];
+    BM --> BN[Set Quit Event];
+    BN --> BO[Receive Thread Exits Loop];
+    BO --> BP[Close Serial Port];
+    BP --> BQ[Controller Stopped];
+
+    BR[Object Garbage Collected] --> BS[__del__ Method];
+    BS --> BM;
+
+    J -- Quit Event Set --> BO;
+```
+
 ## Class Structure
 ```mermaid
 classDiagram
