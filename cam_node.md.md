@@ -1,5 +1,47 @@
 # Camera Node (cam_node.py)
 
+## flow Diagram
+```mermaid
+graph TD
+    A[Start] --> B{Initialize ROS 2};
+    B --> C[Create cam_node];
+    C --> D[Declare Parameters];
+    D --> E[Get Parameter Values];
+    E --> F[Create Image Publisher];
+    F --> G[Create Camera Feed Thread];
+    G --> H[Start Camera Feed Thread];
+    H --> I[feed function starts];
+    I --> J[Open Camera Device];
+    J --> K[Set Camera Properties];
+    K --> L{Camera Opened?};
+    L -- Yes --> M[Start Timer for FPS];
+    M --> N[while True Loop];
+    N --> O[Read Frame from Camera];
+    O --> P{Frame Read Successful?};
+    P -- No --> N;
+    P -- Yes --> Q[Convert BGR to RGB];
+    Q --> R[Create ROS Image Message];
+    R --> S[Set Message Header and Frame ID];
+    S --> T{Resize Image?};
+    T -- Yes --> U[Resize Image];
+    U --> V[Set Message Dimensions to Resized];
+    V --> W[Set Message Encoding rgb8];
+    W --> X[Convert Image to Bytes];
+    X --> Y[Populate Message Data];
+    Y --> Z[Publish Image Message];
+    Z --> AA[Calculate and Print FPS];
+    AA --> AB[Reset Timer];
+    AB --> N;
+    T -- No --> AC[Set Message Dimensions to Original];
+    AC --> W;
+    H --> AD[rclpy.spin node];
+    AD --> AE[Handle Keyboard Interrupt];
+    AE --> AF[Raise KeyboardInterrupt];
+    AD --> AG[Node Shutdown];
+    AG --> AH[ROS 2 Shutdown];
+    AH --> AI[End];
+```
+
 ## Class Structure
 ```mermaid
 classDiagram
