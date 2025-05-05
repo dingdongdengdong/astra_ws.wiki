@@ -1,4 +1,100 @@
 # Web Teleoperation Node (teleop_web_node.py)
+## flow chart
+```mermaid
+graph TD
+    A[Start] --> B{Initialize ROS 2};
+    B --> C[Create teleop_web_node];
+    C --> D[Get Logger];
+    D --> E[Create Teleopoperator Instance];
+    E --> F[Create TF Buffer and Listener];
+    F --> G[Assign get_current_eef_pose_cb to Teleopoperator];
+    G --> H[Load URDF and Setup Kinematics M and Slist];
+    H --> I[Assign get_initial_eef_pose_cb to Teleopoperator];
+    I --> J[Define pub_T Helper Function];
+    J --> K[Create Publisher Dictionaries];
+    K --> L[Create Publishers for Each Side];
+    L --> M[Assign pub_goal_cb to Teleopoperator];
+    M --> N[Assign pub_gripper_cb to Teleopoperator];
+    N --> O[Create Head Joint Command Publisher];
+    O --> P[Assign pub_head_cb to Teleopoperator];
+    P --> Q[Create cmd_vel Publisher];
+    Q --> R[Assign cmd_vel_cb to Teleopoperator];
+    R --> S[Create Reset Publisher];
+    S --> T[Create Done Publisher];
+    T --> U[Assign reset_cb to Teleopoperator];
+    U --> V[Assign done_cb to Teleopoperator];
+    V --> W[Define get_cb Factory Function];
+    W --> X[Create Camera Image Subscribers];
+    X --> Y[Create Error Subscribers];
+    Y --> Z[rclpy.spin node];
+
+    Z --> AA[get_current_eef_pose_cb Triggered by Teleopoperator];
+    AA --> AB[Lookup TF Transform base_link to EEF];
+    AB --> AC[Convert ROS Transform to 4x4 Matrix];
+    AC --> AD[Return EEF Pose];
+    AD --> Z;
+
+    Z --> AE[get_initial_eef_pose_cb Triggered by Teleopoperator];
+    AE --> AF[Calculate FK using Modern Robotics];
+    AF --> AG[Return Initial EEF Pose];
+    AG --> Z;
+
+    Z --> AH[pub_goal_cb Triggered by Teleopoperator];
+    AH --> AI{Tsgoal is not None?};
+    AI -- Yes --> AJ[Call pub_T with goal_pose_publisher];
+    AI -- No --> AK{Tsgoal_inactive is not None?};
+    AJ --> AK;
+    AK -- Yes --> AL[Call pub_T with goal_pose_inactive_publisher];
+    AK -- No --> AM{Tscam is not None?};
+    AL --> AM;
+    AM -- Yes --> AN[Call pub_T with cam_pose_publisher];
+    AN --> Z;
+    AM -- No --> Z;
+
+    Z --> AO[pub_gripper_cb Triggered by Teleopoperator];
+    AO --> AP[Construct Gripper JointCommand Msg];
+    AP --> AQ[Publish Gripper JointCommand];
+    AQ --> Z;
+
+    Z --> AR[pub_head_cb Triggered by Teleopoperator];
+    AR --> AS[Construct Head JointCommand Msg];
+    AS --> AT[Publish Head JointCommand];
+    AT --> Z;
+
+    Z --> AU[cmd_vel_cb Triggered by Teleopoperator];
+    AU --> AV[Construct Twist Msg];
+    AV --> AW[Publish Twist Msg];
+    AW --> Z;
+
+    Z --> AX[reset_cb Triggered by Teleopoperator];
+    AX --> AY[Construct Bool Msg True];
+    AY --> AZ[Publish Reset Msg];
+    AZ --> Z;
+
+    Z --> BA[done_cb Triggered by Teleopoperator];
+    BA --> BB[Construct Bool Msg True];
+    BB --> BC[Publish Done Msg];
+    BC --> Z;
+
+    Z --> BD[Camera Image Callback Triggered by Subscription];
+    BD --> BE{Msg Encoding and Dimensions Valid?};
+    BE -- Yes --> BF[Convert Image to NumPy Array];
+    BF --> BG[Send Image Data to Teleopoperator Webserver];
+    BG --> Z;
+    BE -- No --> Z;
+
+    Z --> BH[Error Callback Triggered by Subscription];
+    BH --> BI[Forward Error to Teleopoperator error_cb];
+    BI --> Z;
+
+    Z --> BJ[Keyboard Interrupt];
+    BJ --> BK[Stop Teleopoperator Webserver Loop];
+    BK --> BL[Raise KeyboardInterrupt];
+
+    Z --> BM[Node Shutdown];
+    BM --> BN[ROS 2 Shutdown];
+    BN --> BO[End];
+```
 
 ## Class Structure
 ```mermaid
