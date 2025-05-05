@@ -15,7 +15,7 @@
 - [base_node](base_node.md)
 - [head_node](head_node.md)
 - [lift_node](lift_node.md)
- ... 
+
 ### Motion Planning & Control
 - [IK Node](ik_node.md) - Inverse kinematics computation
 - [MoveIt Relay Node](moveit_relay_node.md) - Motion planning interface
