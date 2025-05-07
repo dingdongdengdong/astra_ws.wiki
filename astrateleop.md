@@ -113,21 +113,21 @@ Core pipeline: camera capture, ArUco detection, and pose estimation.
 
 ```mermaid
 graph TD
-    A[Start] --> B{Call get_process};
-    B --> C[Open Camera];
-    C --> D[Load Calibration];
-    D --> E[Setup Detector and Solver];
-    E --> F[Return Process Function];
-    F --> G{If Main};
-    G -- Yes --> H{Loop: Process Frames};
-    H --> I[Read Frame];
-    I --> J[Detect Markers];
-    J --> K[Estimate Pose];
-    K --> L[Return Poses];
-    L --> M[Show Debug Info];
-    M --> H;
-    H -- Stop --> N[End];
-    G -- No --> N;
+    A[Start] --> B{Call get_process};
+    B --> C[Open Camera];
+    C --> D[Load Calibration];
+    D --> E[Setup Detector and Solver];
+    E --> F[Return Process Function];
+    F --> G{If Main};
+    G -- Yes --> H{Loop_ Process Frames};
+    H --> I[Read Frame];
+    I --> J[Detect Markers];
+    J --> K[Estimate Pose];
+    K --> L[Return Poses];
+    L --> M[Show Debug Info];
+    M --> H;
+    H -- Stop --> N[End];
+    G -- No --> N;
 ```
 
 **Explanation:**
@@ -187,14 +187,14 @@ Visualizes experiment results: errors and trajectories.
 
 ```mermaid
 graph TD
-    A[Start] --> B[Load Results from result.pt];
-    B --> C[Plot Rotation Error];
-    C --> D[Save Rotation Plot];
-    D --> E[Plot Translation Error];
-    E --> F[Save Translation Plot];
-    F --> G[Plot 3D Trajectories];
-    G --> H[Show Plots];
-    H --> I[End];
+    A[Start] --> B[Load Results from result_pt];
+    B --> C[Plot Rotation Error];
+    C --> D[Save Rotation Plot];
+    D --> E[Plot Translation Error];
+    E --> F[Save Translation Plot];
+    F --> G[Plot 3D Trajectories];
+    G --> H[Show Plots];
+    H --> I[End];
 ```
 
 **Explanation:**
