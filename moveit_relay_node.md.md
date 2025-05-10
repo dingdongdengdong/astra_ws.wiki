@@ -34,3 +34,50 @@ graph TD
     I --> Z;
     S --> Z;
 ```
+
+## dataflow
+```mermaid
+graph TD
+    %% Main node initialization
+    A[Start: moveit_relay_node] -->|Initialize ROS 2| B[Create Node: moveit_relay_node]
+
+    %% Subgraph for communication interfaces
+    subgraph Communication Interfaces
+        B -->|Create Publishers| C[Setup Topics]
+        C -->|AstraJointState| C1[Topic: arm/joint_command]
+        C -->|AstraJointState| C2[Topic: arm/gripper_joint_command]
+        C -->|AstraJointState| C3[Topic: lift/joint_command]
+
+        B -->|Create Action Server| D[Setup Action]
+        D -->|FollowJointTrajectory| D1[Action: astra_right_hand_controller]
+    end
+
+    %% Subgraph for action goal processing
+    subgraph Action Goal Processing
+        D1 -->|Goal: FollowJointTrajectory| E[Callback: execute_callback]
+        E -->|Extract Data| F[Get Final Joint Positions]
+        F -->|Joint Positions| G[Map to Controllers]
+        G -->|Gripper Position| H[Prepare Gripper JointState]
+        H -->|Publish| C2
+        G -->|Lift Position| I[Prepare Lift JointState]
+        I -->|Publish| C3
+        E -->|Set Result| J[Mark Goal Successful]
+        J -->|Succeed| D1
+    end
+
+    %% Styling for clarity
+    classDef node fill:#f0f9ff,stroke:#333,stroke-width:2px
+    classDef topic fill:#ccffcc,stroke:#333,stroke-width:1px
+    classDef action fill:#ffccff,stroke:#333,stroke-width:1px
+    classDef highlight fill:#fff3cd,stroke:#d4a017,stroke-width:2px
+    class A,B,C,D,E,F,G,H,I,J node
+    class C1,C2,C3 topic
+    class D1 action
+    class H,I highlight
+    linkStyle 6,7 stroke:#d4a017,stroke-width:2px
+
+    %% Comments for clarity
+    %% Note: arm/joint_command is created but unused in the provided snippet.
+    %% Node initializes publishers for arm, gripper, lift, and an action server.
+    %% Action goals are processed to publish gripper and lift commands.
+```
