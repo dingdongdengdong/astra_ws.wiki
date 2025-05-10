@@ -1,198 +1,52 @@
-# Inverse Kinematics Node (ik_node.py)
 
-## Class Structure
-```mermaid
-classDiagram
-    class IKNode {
-        -Node node
-        -ik_service
-        -fk_service
-        -robot_model
-        -joint_limits
-        +__init__()
-        +compute_ik(pose)
-        +compute_fk(joints)
-        -validate_solution()
-        -check_joint_limits()
-    }
-
-    class RobotModel {
-        +dh_params
-        +joint_limits
-        +compute_jacobian()
-        +forward_kinematics()
-        +inverse_kinematics()
-    }
-
-    class IKSolver {
-        +solve_ik()
-        +check_singularity()
-        +optimize_solution()
-        +handle_redundancy()
-    }
-
-    IKNode --> RobotModel : uses
-    IKNode --> IKSolver : uses
-```
-
-## Component Interaction
-```mermaid
-flowchart TD
-    subgraph IKNode
-        IKS[IK Service]
-        FKS[FK Service]
-        VS[Validation Service]
-        RM[Robot Model]
-    end
-
-    subgraph External
-        CL[Clients]
-        TF[TF Tree]
-    end
-
-    subgraph Computation
-        JC[Jacobian Computer]
-        SC[Singularity Checker]
-        LC[Limits Checker]
-    end
-
-    CL -->|request| IKS & FKS
-    IKS & FKS -->|compute| RM
-    RM -->|use| JC & SC
-    JC & SC -->|validate| VS
-    VS -->|check| LC
-    LC -->|response| CL
-    RM -->|publish| TF
-
-    style IKNode fill:#bbf,stroke:#333,stroke-width:2px
-    style External fill:#fbb,stroke:#333,stroke-width:2px
-    style Computation fill:#fbf,stroke:#333,stroke-width:2px
-```
-
-## Solution Flow
-```mermaid
-sequenceDiagram
-    participant Client
-    participant Service
-    participant Solver
-    participant Validator
-    participant Model
-
-    Client->>Service: IK Request
-    Service->>Model: Get Robot State
-    Model-->>Service: Current State
-    Service->>Solver: Compute IK
-    Solver->>Model: Get Jacobian
-    Model-->>Solver: Jacobian Matrix
-    Solver->>Validator: Check Solution
-    Validator->>Model: Check Limits
-    Model-->>Validator: Validation Result
-    Validator-->>Solver: Valid Solution
-    Solver-->>Service: IK Solution
-    Service->>Client: Response
-```
-
-## Algorithm Pipeline
+## focused on goal_pose
 ```mermaid
 graph TD
-    A[Input Pose] --> B[Initial Guess]
-    B --> C{Singularity Check}
-    C -->|Yes| D[Handle Singularity]
-    C -->|No| E[Newton-Raphson]
-    D --> E
-    E --> F{Solution Found?}
-    F -->|No| G[Adjust Parameters]
-    G --> E
-    F -->|Yes| H[Optimize Solution]
-    H --> I[Validate Limits]
-    I -->|Valid| J[Return Solution]
-    I -->|Invalid| K[Find Alternative]
-    K --> E
-```
+    %% Start with goal_pose topic
+    A[Topic: goal_pose] -->|PoseStamped| B[Callback: cb]
 
-## Error Handling
-```mermaid
-flowchart TD
-    A[Error Detected] --> B{Error Type}
-    B -->|No Solution| C[Try Different Seed]
-    B -->|Singularity| D[Adjust Configuration]
-    B -->|Joint Limits| E[Find Alternative]
-    B -->|Timeout| F[Return Best Solution]
-    C & D & E --> G{Success?}
-    G -->|Yes| H[Return Solution]
-    G -->|No| F
-    F --> I[Log Warning]
-```
-
-## Configuration
-
-### IK Parameters
-```mermaid
-graph LR
-    subgraph Solver Config
-        S1[Max Iterations]
-        S2[Convergence Threshold]
-        S3[Timeout]
+    %% Subgraph for goal pose processing
+    subgraph Goal Pose Processing
+        B -->|Extract pose| C[Convert to pq Array]
+        C -->|pq Array| D[Convert to Transform Matrix]
+        D -->|Matrix| E[Set EE Pose Matrix]
+        E -->|Store| F[Target: ee_pose_matrix]
+        E -->|Enable| G[Set target_set: True]
+        G --> H[Activate IK Timer]
     end
 
-    subgraph Joint Config
-        J1[Position Limits]
-        J2[Velocity Limits]
-        J3[Preferred Position]
+    %% Subgraph for IK solving
+    subgraph IK Solving
+        H -->|Timer Fires| I[Callback: solve_ik]
+        I --> J{Target Set?}
+        J -->|No| K[Log: No Target Pose]
+        J -->|Yes| L[Retrieve Target Matrix]
+        L --> M[Compute IK: modern_robotics]
+        M -->|theta_list, success| N[Check Joint Limits]
+        N --> O{Limits OK and IK Success?}
+        O -->|Yes| P[Normalize Joint Angles]
+        P --> Q[Update last_theta_list]
+        Q --> R[Publish: AstraJointState]
+        O -->|No: Limits or IK Failed| S[Log: Error or Warning]
+        S --> T[Publish: Error]
     end
 
-    subgraph Performance
-        P1[Thread Count]
-        P2[Cache Size]
-        P3[Optimization Level]
-    end
+    %% Output topics
+    R -->|joint_states| U[Topic: joint_states]
+    T -->|error| V[Topic: error]
 
-    style Solver Config fill:#bbf
-    style Joint Config fill:#fbf
-    style Performance fill:#fbb
+    %% Styling for clarity
+    classDef node fill:#f0f9ff,stroke:#333,stroke-width:2px
+    classDef decision fill:#e6f3ff,stroke:#005,stroke-width:2px
+    classDef topic fill:#ccffcc,stroke:#333,stroke-width:1px
+    classDef highlight fill:#fff3cd,stroke:#d4a017,stroke-width:2px
+    class A,B,C,D,E,F,G,H,I,J,K,L,M,N,O,P,Q,R,S,T,U,V node
+    class J,O decision
+    class A,U,V topic
+    class O,P,Q,R highlight
+    linkStyle 10,11,12 stroke:#d4a017,stroke-width:2px
+
+    %% Comments for clarity
+    %% Goal Pose Processing: Convert incoming PoseStamped to a target matrix.
+    %% IK Solving: Periodically compute IK, publish joint states or errors.
 ```
-
-## Services
-
-### IK Service
-- Name: `/compute_ik`
-- Type: Custom service
-  - Request: geometry_msgs/PoseStamped
-  - Response: sensor_msgs/JointState
-  - Additional fields:
-    - success: bool
-    - error_code: uint8
-    - solution_found: bool
-
-### FK Service
-- Name: `/compute_fk`
-- Type: Custom service
-  - Request: sensor_msgs/JointState
-  - Response: geometry_msgs/PoseStamped
-  - Additional fields:
-    - success: bool
-    - error_code: uint8
-
-## Dependencies
-- ROS2 Packages:
-  - rclpy
-  - geometry_msgs
-  - sensor_msgs
-  - tf2_ros
-  - kdl_parser_py
-- Python Libraries:
-  - numpy
-  - scipy
-  - PyKDL
-
-## Notes
-- Implements numerical IK solver using Newton-Raphson method
-- Handles redundant configurations
-- Provides singularity avoidance
-- Joint limit validation
-- Multiple solution ranking
-- Performance optimization with caching
-- Thread-safe implementation
-- Supports custom cost functions
-- Configurable convergence criteria
-- Comprehensive error reporting 
