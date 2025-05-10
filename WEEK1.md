@@ -8,14 +8,14 @@ graph TD
     subgraph Non_ROS_Vision_Processing ["Non-ROS Vision Processing"]
         direction LR
         CamInput --> ATeleopProc["astra_teleop/process.py - ArUco Detection and Pose Estimation"];
-        ATeleopProc --> ProcessedVisionData{"Processed Vision Data (Marker Poses)"};
+        ATeleopProc --> ProcessedVisionData{"Processed Vision Data Marker Poses)"};
 
         subgraph Web_Interface ["non_ros_src/astra_teleop_web"]
             direction LR
-            CamInputWeb["Web Client (index.html, index.js, opencv.js)"] -->|Marker Data, Pedal via WebRTC| WebServer["webserver.py"];
+            CamInputWeb["Web Client index.html, index.js, opencv.js"] -->|Marker Data, Pedal via WebRTC| WebServer["webserver.py"];
             WebServer --> Teleoperator["teleoprator.py"];
             Teleoperator -->|Uses| ATeleopProc;
-            Teleoperator --> WebArmGoal{"Arm Goal Pose (Tsgoal)"};
+            Teleoperator --> WebArmGoal{"Arm Goal Pose"};
         end
     end
 
@@ -89,7 +89,52 @@ graph TD
 
 **핵심 기술:** ROS2 노드 통신 (Topics), MoveIt 시뮬레이션 환경 구성, Python 기반 ROS2 노드 수정 및 개발, Launch 파일 활용, 비전 처리 연동
 
-**구현 흐름도 (재작성):**
+**goalPos노드 흐름(예시)**. 
+```mermaid
+graph TD
+    %% Define nodes and main flow
+    A[Camera Node] -->|Captures Image| B{Vision Processing Node}
+    B -->|"Raw Image Data"| B
+    B -->|"cam_pose: Internal Calculation"| B
+    B -->|"goal_pos: Robot Target Pose"| C[MoveIt - move_group Node]
+    C -->|"Current Joint State: Feedback"| E[dry_run_node: Simulation]
+    C -->|"Planned Joint Trajectory"| D[moveit_relay_node]
+    D -->|"Joint Command"| E
+    E -->|"Simulated Joint State"| C
+    E -->|"Simulated Joint State"| F[RViz: Visualization]
+
+    %% Highlight critical paths
+    B -->|"Action Goal: Contains goal_pos"| C
+    C -->|"FollowJointTrajectory Goal: Contains Trajectory"| D
+
+    %% Styling for clarity and readability
+    classDef node fill:#f0f9ff,stroke:#333,stroke-width:2px
+    classDef highlight fill:#fff3cd,stroke:#d4a017,stroke-width:2px
+    class A,B,C,D,E,F node
+    class B,C,D,E highlight
+
+    %% Style links for emphasis
+    linkStyle 3,10 stroke:#d4a017,stroke-width:2px
+
+    %% Subgraph to explain data flow steps
+    subgraph Data Flow Steps
+        B -->|"Step 1: Compute goal_pos from Image"| C
+        C -->|"Step 2: Plan Trajectory for goal_pos"| D
+        D -->|"Step 3: Convert Trajectory to Commands"| E
+        E -->|"Step 4: Simulate and Publish State"| C
+        E -->|"Step 5: Visualize in RViz"| F
+    end
+
+    %% Comments for additional clarity
+    %% Camera Node captures raw images and sends to Vision Processing.
+    %% Vision Processing computes camera pose and robot target pose (goal_pos).
+    %% MoveIt plans joint trajectories based on goal_pos.
+    %% moveit_relay_node converts trajectories to joint commands.
+    %% dry_run_node simulates motion and provides feedback.
+    %% RViz visualizes the simulated joint states.
+```
+
+**구현 흐름도 :**
 
 ```mermaid
 graph LR
