@@ -93,45 +93,31 @@ graph TD
 ```mermaid
 graph TD
     %% Define nodes and main flow
-    A[Camera Node] -->|Captures Image| B{Vision Processing Node}
-    B -->|"Raw Image Data"| B
-    B -->|"cam_pose: Internal Calculation"| B
-    B -->|"goal_pos: Robot Target Pose"| C[MoveIt - move_group Node]
-    C -->|"Current Joint State: Feedback"| E[dry_run_node: Simulation]
-    C -->|"Planned Joint Trajectory"| D[moveit_relay_node]
-    D -->|"Joint Command"| E
-    E -->|"Simulated Joint State"| C
-    E -->|"Simulated Joint State"| F[RViz: Visualization]
+    A[Source Node: Teleop] -->|Sends Goal Pose| B{IK Node: ik_node.py}
+    B -->|"Joint Commands"| E[dry_run_node: Simulation]
+    E -->|"Simulated Joint State"| F[MoveIt & RViz: Visualization]
+    E -->|"Joint State Feedback"| C[MoveIt - move_group Node]
 
-    %% Highlight critical paths
-    B -->|"Action Goal: Contains goal_pos"| C
-    C -->|"FollowJointTrajectory Goal: Contains Trajectory"| D
+    %% Highlight critical data paths
+    A -->|"goal_pose: PoseStamped"| B
+    B -->|"JointCommand: astra_controller"| E
+    E -->|"JointState: sensor_msgs"| F
+    E -->|"JointState: sensor_msgs"| C
 
     %% Styling for clarity and readability
     classDef node fill:#f0f9ff,stroke:#333,stroke-width:2px
     classDef highlight fill:#fff3cd,stroke:#d4a017,stroke-width:2px
-    class A,B,C,D,E,F node
-    class B,C,D,E highlight
+    class A,B,C,E,F node
+    class E,C highlight
 
-    %% Style links for emphasis
-    linkStyle 3,10 stroke:#d4a017,stroke-width:2px
-
-    %% Subgraph to explain data flow steps
-    subgraph Data Flow Steps
-        B -->|"Step 1: Compute goal_pos from Image"| C
-        C -->|"Step 2: Plan Trajectory for goal_pos"| D
-        D -->|"Step 3: Convert Trajectory to Commands"| E
-        E -->|"Step 4: Simulate and Publish State"| C
-        E -->|"Step 5: Visualize in RViz"| F
-    end
+    %% Style feedback loop and goal_pose path
+    linkStyle 3,5 stroke:#d4a017,stroke-width:2px
 
     %% Comments for additional clarity
-    %% Camera Node captures raw images and sends to Vision Processing.
-    %% Vision Processing computes camera pose and robot target pose (goal_pos).
-    %% MoveIt plans joint trajectories based on goal_pos.
-    %% moveit_relay_node converts trajectories to joint commands.
-    %% dry_run_node simulates motion and provides feedback.
-    %% RViz visualizes the simulated joint states.
+    %% Source Node (Teleop) sends goal_pose to IK Node.
+    %% IK Node computes joint commands using inverse kinematics.
+    %% dry_run_node simulates joint motion and publishes states.
+    %% MoveIt uses feedback to plan motion; RViz visualizes results.
 ```
 
 **구현 흐름도 :**
