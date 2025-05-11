@@ -1,3 +1,7 @@
+[pedal](pedal.md).   
+[lift](lift.md). 
+
+
 # 2주차 프로젝트 개요 및 목표
 
 ## 목표
