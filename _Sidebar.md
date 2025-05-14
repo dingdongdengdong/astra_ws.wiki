@@ -36,6 +36,8 @@
 ## Assignments
 - [[Robopilot01|WEEK1]]
 - [[Robopilot02|WEEK2]]
+- [[Robopilot03|WEEK3]]
+- [[Robopilot04|WEEK4]]
 
 ## personal
 
