@@ -20,6 +20,14 @@ Development
 -----------
 - **[[:computer: 🚀: Reference :computer: :rocket:  | Reference]]**
 
+- For Windows:  
+1.[WSL2 with CUDA,AI](https://wikidocs.net/book/10445)  
+2.[[SetUp-Docker]]
+
+- For MacOS:  
+[[SetUp-Docker]]
+
+
 - Repositories:
 
     - [astra_ws](https://github.com/dingdongdengdong/astra_ws) - main repository containing core functionality, scripts, and examples
