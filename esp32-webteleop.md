@@ -1,34 +1,142 @@
 [[추가 의견]]  
+[[같은 망에서 사용하는가]]
+
+
+# 과제1-1. esp없이 코드로 teleop <-> web <-> 시뮬레이션 동작
+
 **핵심 구성 요소:**
 
-1.  **ESP32 (마이크로컨트롤러):**
+### 연결 과정 상세 설명
 
-      * 로봇의 모터, 센서 등 하드웨어를 직접 제어합니다.
-      * Wi-Fi를 통해 네트워크에 연결됩니다.
-      * 웹소켓(WebSocket) 또는 HTTP 요청을 통해 웹 서버(또는 직접 웹 브라우저)와 통신하여 제어 명령을 수신하고, 로봇의 상태 정보(센서 값 등)를 송신합니다.
-      * ESP32에 업로드된 펌웨어는 수신된 명령을 해석하여 모터를 구동하거나 LED를 제어하는 등의 동작을 수행합니다.
+1.  **웹 브라우저 (Web Browser)**: 사용자가 로봇을 조작하는 웹 인터페이스입니다. 이 인터페이스는 웹 소켓(WebSocket) 또는 WebRTC 데이터 채널(DataChannel)을 통해 `teleop_web_node`와 통신합니다. `astra_teleop_web/src/astra_teleop_web/static/index.js`와 같은 프론트엔드 자바스크립트 파일들이 이 역할을 담당합니다.
 
-2.  **웹 브라우저 (사용자 인터페이스):**
+2.  **WebServer (webserver.py)**: `teleop_web_node` 내부에서 실행되는 웹 서버입니다. `aiohttp.web`과 `aiortc` 라이브러리를 사용하여 웹 브라우저와의 WebRTC 연결을 관리하고, 데이터 채널을 통해 원격 조작 명령(예: `hand`, `pedal`, `control` 이벤트)을 수신하며, 로봇의 카메라 영상 등을 웹으로 스트리밍합니다. `Teleopoperator` 객체는 이 `WebServer` 객체를 멤버 변수로 가지고 있습니다.
 
-      * 사용자가 로봇을 원격으로 조종할 수 있는 인터페이스를 제공합니다. (예: `non_ros_src/astra_teleop_web/src/astra_teleop_web/static/index.html`)
-      * HTML, CSS, JavaScript로 구성되며, 사용자의 입력(버튼 클릭, 슬라이더 조작 등)을 감지합니다.
-      * JavaScript를 사용하여 웹소켓을 통해 ESP32 또는 중간 서버(ROS2 노드)로 제어 명령을 전송합니다.
-      * 필요에 따라 ESP32로부터 로봇 상태 정보를 받아 화면에 표시할 수 있습니다 (예: 배터리 잔량, 센서 값, 카메라 영상 스트리밍).
+3.  **Teleopoperator (teleoprator.py)**: 사용자의 원격 조작 입력(웹으로부터 받은 `hand`, `pedal`, `control` 이벤트)을 처리하고, 이를 로봇의 제어 명령으로 변환하는 핵심 로직을 담고 있는 클래스입니다. 이 클래스 내부의 `on_pub_goal`, `on_pub_gripper`, `on_pub_head`, `on_cmd_vel`과 같은 콜백 함수들은 초기에는 `None`으로 설정되어 있습니다.
 
-3.  **`teleop_web_node.py` (ROS2 웹 원격 조종 노드):**
+4.  **Teleop Web Node (teleop_web_node.py)**: 이 ROS 2 노드는 `Teleopoperator` 객체를 인스턴스화하고, `Teleopoperator`의 `on_pub_` 콜백 함수들에 실제 ROS 2 Publisher를 할당합니다. 즉, `Teleopoperator`에서 생성된 로봇 제어 명령(목표 포즈, 그리퍼 위치 등)이 이 노드를 통해 ROS 2 토픽으로 발행됩니다. 또한, ROS 2로부터 로봇의 상태 정보(예: `ik_error`, `arm/error`)를 구독하여 `Teleopoperator` 객체의 `error_cb`와 같은 콜백을 통해 웹 인터페이스로 다시 전달하기도 합니다.
 
-      * ROS2 시스템과 웹 인터페이스, 그리고 ESP32 간의 중간 다리 역할을 합니다. 이 노드는 `astra_controller` 패키지에 포함되어 있습니다.
-      * **웹 서버 역할:** 웹 브라우저(클라이언트)로부터 웹소켓 또는 HTTP 요청을 수신합니다. (Python의 `aiohttp`, `flask`, `fastapi` 등의 웹 프레임워크와 웹소켓 라이브러리 사용)
-      * **ROS2 퍼블리셔/서브스크라이버:**
-          * 웹 브라우저로부터 받은 제어 명령 (예: 전진, 후진, 좌회전, 우회전, 팔/헤드 각도 조절)을 ROS2 토픽 (예: `/cmd_vel`, `/joint_command`)으로 발행하여 로봇의 다른 제어 노드(`head_node.py`, `arm_node.py` 등)로 전달합니다.
-          * ESP32와 직접 통신하는 경우, 수신한 웹 명령을 ESP32가 이해할 수 있는 형태로 변환하여 시리얼 또는 네트워크(TCP/IP, UDP, 웹소켓)를 통해 ESP32로 전송합니다.
-          * (선택 사항) ESP32로부터 로봇의 상태 정보를 받아 이를 웹 브라우저로 전송하거나 다른 ROS2 노드에서 사용할 수 있도록 특정 토픽으로 발행할 수 있습니다.
+5.  **ROS 2 System (Robot Device)**: `teleop_web_node`가 발행하는 ROS 2 토픽을 구독하는 로봇 제어 시스템의 다른 노드들입니다. 예를 들어, `arm_controller`는 목표 포즈를 받아 팔을 제어하고, `head_controller`는 머리 움직임을 제어합니다. 이러한 노드들은 실제 로봇 하드웨어와 통신하여 물리적인 동작을 수행합니다.
 
-4.  **(선택 사항) `astra_teleop_web/src/astra_teleop_web/webserver.py` 및 `teleoperator.py`:**
+### 연결 과정 (Mermaid Diagram)
 
-      * `non_ros_src`에 있는 이 코드는 ROS2와 직접적인 연관이 없을 수도 있지만, 독립적인 웹 기반 원격 조종 시스템을 구성할 수 있습니다.
-      * `webserver.py`: Python 기반의 웹 서버(Flask, aiohttp 등)를 실행하여 `static/index.html`과 같은 정적 파일을 제공하고, 웹소켓 또는 HTTP 엔드포인트를 통해 클라이언트(웹 브라우저, ESP32)와 통신합니다.
-      * `teleoperator.py`: 웹 서버로부터 받은 명령을 처리하거나, ESP32와 직접 통신하는 로직을 담당할 수 있습니다.
+```mermaid
+graph TD
+    A[Web Browser] -- WebRTC Data Channel --> B(WebServer in teleop_web_node)
+    B -- Callbacks (on_hand, on_pedal, on_control) --> C(Teleopoperator Object)
+    C -- Publishes Commands via assigned functions (on_pub_goal, on_pub_gripper, etc.) --> D(teleop_web_node ROS 2 Node)
+    D -- ROS 2 Topics (e.g., /goal_pose, /gripper_command) --> E(ROS 2 Robot Control Nodes)
+    E -- Controls --> F(Robot Hardware)
+
+    F -- Sensor Data --> E
+    E -- ROS 2 Topics (e.g., /robot_state, /errors) --> D
+    D -- Subscribes to ROS 2 Topics & calls Teleopoperator error_cb --> C
+    C -- Passes data to WebServer control_datachannel_log --> B
+    B -- WebRTC Data Channel --> A
+```
+
+### 코드에서의 구체적인 연결
+
+`teleoprator.py`와 `webserver.py`를 보면 이 연결의 핵심 부분이 드러납니다.
+
+#### `teleoprator.py`
+
+`Teleopoperator` 클래스의 `__init__` 메서드를 보면 `WebServer` 객체를 생성하고, 웹 서버로부터 오는 이벤트에 대한 콜백 함수를 할당하는 것을 볼 수 있습니다:
+
+```python
+# astra_teleop_web/src/astra_teleop_web/teleoprator.py
+from astra_teleop_web.webserver import WebServer
+
+class Teleopoperator:
+    def __init__(self):        
+        self.webserver = WebServer()
+        self.webserver.on_hand = self.hand_cb        # 웹에서 받은 손 움직임 데이터 처리
+        self.webserver.on_pedal = self.pedal_cb      # 웹에서 받은 페달 데이터 처리
+        self.webserver.on_control = self.control_cb  # 웹에서 받은 제어 명령 처리
+        
+        self.on_pub_goal = None
+        self.on_pub_gripper = None
+        self.on_pub_head = None
+        self.on_cmd_vel = None
+        # ... (생략) ...
+```
+
+여기서 `self.webserver.on_hand`, `self.webserver.on_pedal`, `self.webserver.on_control`에 `Teleopoperator` 클래스 내의 메서드(`hand_cb`, `pedal_cb`, `control_cb`)가 할당됩니다. 따라서 웹 브라우저에서 특정 조작이 발생하면, `webserver.py`가 이를 받아 `Teleopoperator`의 해당 콜백 메서드를 호출하게 됩니다.
+
+`Teleopoperator` 내에서 로봇 제어 명령을 발행하는 부분(`self.on_pub_goal`, `self.on_pub_gripper`)은 다음과 같이 초기화됩니다:
+
+```python
+        self.on_pub_goal = None
+        self.on_pub_gripper = None
+        self.on_pub_head = None
+        self.on_cmd_vel = None
+```
+
+이들은 초기에는 `None`이며, 실제 `teleop_web_node.py`에서 ROS 2 Publisher 객체가 할당됩니다.
+
+#### `teleop_web_node.py`
+
+`teleop_web_node.py` 파일은 ROS 2 노드로서 `Teleopoperator` 객체를 생성하고, 이 객체의 `on_pub_` 콜백들에 ROS 2 `Publisher`를 연결하는 핵심적인 역할을 합니다.
+
+```python
+# astra_ws.zip/src/astra_controller/astra_controller/teleop_web_node.py
+import rclpy
+import rclpy.node
+import rclpy.publisher
+
+from astra_teleop_web.teleoprator import Teleopoperator # <-- Teleopoperator 임포트
+
+import sensor_msgs.msg
+import std_msgs.msg
+import geometry_msgs.msg
+import astra_controller_interfaces.msg
+
+def main(args=None):
+    rclpy.init(args=args)
+    node = rclpy.node.Node('teleop_web_node')
+    teleopoperator = Teleopoperator() # <-- Teleopoperator 객체 생성
+
+    # 목표 포즈 Publisher
+    pub_goal = node.create_publisher(
+        geometry_msgs.msg.PoseStamped, 'goal_pose', rclpy.qos.qos_profile_system_default
+    )
+    # gripper 명령 Publisher
+    pub_gripper = node.create_publisher(
+        std_msgs.msg.Float64, 'gripper_command', rclpy.qos.qos_profile_system_default
+    )
+    # head 명령 Publisher
+    pub_head = node.create_publisher(
+        geometry_msgs.msg.PointStamped, 'head_command', rclpy.qos.qos_profile_system_default
+    )
+    # base 속도 명령 Publisher
+    cmd_vel_publisher = node.create_publisher(
+        geometry_msgs.msg.Twist, 'cmd_vel', rclpy.qos.qos_profile_sensor_data
+    )
+
+    # Teleopoperator 객체의 콜백 함수에 ROS 2 Publisher 할당
+    teleopoperator.on_pub_goal = lambda side, goal_pose: pub_goal.publish(goal_pose)
+    teleopoperator.on_pub_gripper = lambda side, gripper_pos: pub_gripper.publish(std_msgs.msg.Float64(data=gripper_pos))
+    teleopoperator.on_pub_head = lambda head_pose: pub_head.publish(head_pose)
+    teleopoperator.on_cmd_vel = lambda twist: cmd_vel_publisher.publish(twist)
+
+    # ... (생략) ...
+    # ROS 2 Subscribe (로봇 상태 및 에러 메시지 수신하여 웹으로 전달)
+    def cb(msg):
+        teleopoperator.error_cb(f"[IK Left]\n{msg.data}")
+    node.create_subscription(
+        std_msgs.msg.String, 'left/ik_error', cb, rclpy.qos.qos_profile_sensor_data 
+    )
+    # ... (다른 구독자들 생략) ...
+```
+
+위 코드에서 볼 수 있듯이, `teleop_web_node.py`가 `Teleopoperator` 객체를 생성한 후, `on_pub_goal`, `on_pub_gripper` 등의 `Teleopoperator` 내부 콜백에 실제 `pub_goal.publish`, `pub_gripper.publish`와 같은 ROS 2 발행 함수를 람다(lambda) 함수 형태로 연결합니다.
+
+따라서 `Teleopoperator`의 `self.on_pub_goal(side, goal_pose[side])` 라인이 호출되면, 이는 실제로는 `teleop_web_node.py`에서 할당된 `pub_goal.publish(goal_pose)`를 실행하게 되고, 이로 인해 `goal_pose` 메시지가 `goal_pose` ROS 2 토픽으로 발행되어 로봇 제어 시스템으로 전달되는 것입니다.
+
+결론적으로, 웹 인터페이스에서 시작된 사용자의 조작 명령은 `WebServer`를 통해 `Teleopoperator`로 전달되고, `Teleopoperator`는 이를 로봇 제어 명령으로 가공한 후, `teleop_web_node`에 의해 ROS 2 토픽으로 발행되어 최종적으로 로봇 하드웨어를 제어하게 됩니다. 로봇의 상태나 에러 메시지는 역방향으로 ROS 2 토픽을 통해 `teleop_web_node`와 `Teleopoperator`를 거쳐 웹 인터페이스로 피드백됩니다.
+
+
+# 과제 1-2. <-> web <->esp <-> 실제 로봇 동작
 
 **데이터 송수신 및 구동 방식 다이어그램:**
 
