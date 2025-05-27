@@ -32,6 +32,7 @@
 
 - [[ReinforceLearning|ReinforceLearning]]
 - [[Algorithm|Algorithm]]
+- [[Operation_System]]
 
 ## Assignments
 - [[Robopilot01|WEEK1]]
