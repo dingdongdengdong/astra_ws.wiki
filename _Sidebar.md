@@ -44,6 +44,9 @@
 - [[Robopilot03|WEEK3]]
 - [[Robopilot04|WEEK4]]
 
+## Q&A
+- [[install&run]]
+
 ## personal
 
 -[[dong]]
