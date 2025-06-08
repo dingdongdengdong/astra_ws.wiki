@@ -46,6 +46,7 @@
 
 ## Q&A
 - [[install&run]]
+- [[Errors after modifying code]]
 
 ## personal
 
