@@ -43,6 +43,14 @@
 - [[Robopilot02|WEEK2]]
 - [[Robopilot03|WEEK3]]
 - [[Robopilot04|WEEK4]]
+---
+- [[motorControl|WEEK5]]
+- [[motorControl|WEEK6]]
+- [[JetsonOrinWithRemote|WEEK7]]
+- [[Integration|WEEK8]]
+- [[Integration|WEEK9]]
+- [[Integration|WEEK10]]
+
 
 ## Q&A
 - [[install&run]]
