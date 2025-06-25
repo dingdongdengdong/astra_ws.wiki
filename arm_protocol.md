@@ -1,5 +1,3 @@
-# `arm_controller.py` Explained
-
 ## 1. Introduction
 
 This document provides a detailed explanation of the `arm_controller.py` script. This script serves as the high-level Python interface for controlling the Astra robotic arm. It communicates directly with the ESP32-based `AstraArmController` firmware over a serial connection.
