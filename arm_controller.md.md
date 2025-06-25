@@ -1,4 +1,6 @@
 # Arm Controller (arm_controller.py)
+
+[arm_protocol](arm_protocol)
 ## flow diagram
 ```mermaid
 graph TD
