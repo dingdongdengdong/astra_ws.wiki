@@ -1,5 +1,7 @@
 [[detail_telop_schema]]
 
+[HowtoModify_when_arm_changed](modification-guide)
+
 These two Python scripts, `teleoperator.py` and `webserver.py`, work together to create a web-based teleoperation system for a robot. The `WebServer` class handles communication with a web client (e.g., a browser), receiving inputs like hand movements (via ArUco marker tracking), pedal commands, and control signals. The `Teleopoperator` class processes these inputs and translates them into robot commands.
 
 -----
