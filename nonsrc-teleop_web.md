@@ -54,75 +54,76 @@ In essence, `webserver.py` provides the communication bridge to the web client, 
 
 ```mermaid
 graph TD
-    subgraph Web_Client[Web Client (Browser)]
-        UI_Control[UI Controls]
-        ArUco_Detection[ArUco Detection]
-        Pedal_Input[Pedal Input]
-        Video_Display[Video Display]
+    subgraph WebClient[Web Client]
+        UIControl[UI Controls]
+        ArUcoDetection[ArUco Detection]
+        PedalInput[Pedal Input]
+        VideoDisplay[Video Display]
     end
 
-    subgraph Python_Backend[Python Backend]
+    subgraph PythonBackend[Python Backend]
         subgraph WebServer[WebServer]
-            RTC_PeerConnection[RTCPeerConnection]
-            DataChannel_Hand[DataChannel Hand]
-            DataChannel_Pedal[DataChannel Pedal]
-            DataChannel_Control_WS[DataChannel Control]
-            Offer_Handler[Offer Endpoint]
-            VideoStream_Head[VideoStream Head]
-            VideoStream_WristL[VideoStream Wrist Left]
-            VideoStream_WristR[VideoStream Wrist Right]
+            RTCPeerConnection[RTCPeerConnection]
+            DataChannelHand[DataChannel Hand]
+            DataChannelPedal[DataChannel Pedal]
+            DataChannelControl[DataChannel Control]
+            OfferHandler[Offer Endpoint]
+            VideoStreamHead[VideoStream Head]
+            VideoStreamWristL[VideoStream Wrist Left]
+            VideoStreamWristR[VideoStream Wrist Right]
         end
 
         subgraph Teleoperator[Teleoperator]
-            Teleop_Instance[Teleoperator Instance]
-            Hand_CB[Hand Callback]
-            Pedal_CB[Pedal Callback]
-            Control_CB[Control Callback]
-            Solve_Logic[Process Solve]
-            Robot_Action_Callbacks[Robot Action Callbacks]
+            TeleopInstance[Teleoperator Instance]
+            HandCB[Hand Callback]
+            PedalCB[Pedal Callback]
+            ControlCB[Control Callback]
+            SolveLogic[Process Solve]
+            RobotActionCallbacks[Robot Action Callbacks]
         end
 
-        External_Robot_Control[(Robot Control System)]
-        External_Camera_Feeds[(Camera Feeds)]
+        ExternalRobotControl[(Robot Control System)]
+        ExternalCameraFeeds[(Camera Feeds)]
     end
 
     %% Web Client to WebServer
-    UI_Control -->|"JSON Control Commands"| DataChannel_Control_WS
-    ArUco_Detection -->|"Camera Matrix, Corners, IDs"| DataChannel_Hand
-    Pedal_Input -->|"Pedal Values"| DataChannel_Pedal
-    VideoStream_Head -->|"Video Stream"| Video_Display
-    VideoStream_WristL -->|"Video Stream"| Video_Display
-    VideoStream_WristR -->|"Video Stream"| Video_Display
+    UIControl -->|"JSON Control Commands"| DataChannelControl
+ 
+   ArUcoDetection -->|"Camera Matrix, Corners, IDs"| DataChannelHand
+    PedalInput -->|"Pedal Values"| DataChannelPedal
+    VideoStreamHead -->|"Video Stream"| VideoDisplay
+    VideoStreamWristL -->|"Video Stream"| VideoDisplay
+    VideoStreamWristR -->|"Video Stream"| VideoDisplay
 
     %% WebServer to Teleoperator
-    Teleop_Instance -->|"Registers Callbacks"| WebServer
-    DataChannel_Hand -->|"Triggers on_hand"| Hand_CB
-    DataChannel_Pedal -->|"Triggers on_pedal"| Pedal_CB
-    DataChannel_Control_WS -->|"Triggers on_control"| Control_CB
-    Control_CB -->|"Logs to DataChannel"| DataChannel_Control_WS
+    TeleopInstance -->|"Registers Callbacks"| WebServer
+    DataChannelHand -->|"Triggers on_hand"| HandCB
+    DataChannelPedal -->|"Triggers on_pedal"| PedalCB
+    DataChannelControl -->|"Triggers on_control"| ControlCB
+    ControlCB -->|"Logs to DataChannel"| DataChannelControl
 
     %% Teleoperator Logic
-    Hand_CB -->|"Uses"| Solve_Logic
-    Hand_CB -->|"Calls"| Robot_Action_Callbacks
-    Pedal_CB -->|"Calls"| Robot_Action_Callbacks
-    Control_CB -->|"Manages State & Calls"| Robot_Action_Callbacks
+    HandCB -->|"Uses"| SolveLogic
+    HandCB -->|"Calls"| RobotActionCallbacks
+    PedalCB -->|"Calls"| RobotActionCallbacks
+    ControlCB -->|"Manages State & Calls"| RobotActionCallbacks
 
     %% Teleoperator to Robot Control System
-    Robot_Action_Callbacks -->|"Commands"| External_Robot_Control
+    RobotActionCallbacks -->|"Commands"| ExternalRobotControl
 
     %% External Feeds to WebServer
-    External_Camera_Feeds -->|"Feeds"| VideoStream_Head
-    External_Camera_Feeds -->|"Feeds"| VideoStream_WristL
-    External_Camera_Feeds -->|"Feeds"| VideoStream_WristR
+    ExternalCameraFeeds -->|"Feeds"| VideoStreamHead
+    ExternalCameraFeeds -->|"Feeds"| VideoStreamWristL
+    ExternalCameraFeeds -->|"Feeds"| VideoStreamWristR
 
     %% WebServer Setup
-    Offer_Handler -->|"Handles SDP Offer/Answer"| RTC_PeerConnection
-    RTC_PeerConnection -->|"Manages"| DataChannel_Hand
-    RTC_PeerConnection -->|"Manages"| DataChannel_Pedal
-    RTC_PeerConnection -->|"Manages"| DataChannel_Control_WS
-    RTC_PeerConnection -->|"Manages"| VideoStream_Head
-    RTC_PeerConnection -->|"Manages"| VideoStream_WristL
-    RTC_PeerConnection -->|"Manages"| VideoStream_WristR
+    OfferHandler -->|"Handles SDP Offer/Answer"| RTCPeerConnection
+    RTCPeerConnection -->|"Manages"| DataChannelHand
+    RTCPeerConnection -->|"Manages"| DataChannelPedal
+    RTCPeerConnection -->|"Manages"| DataChannelControl
+    RTCPeerConnection -->|"Manages"| VideoStreamHead
+    RTCPeerConnection -->|"Manages"| VideoStreamWristL
+    RTCPeerConnection -->|"Manages"| VideoStreamWristR
 ```
 
 -----
